@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MovieX | Book Your Movie Tickets</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/script.js" defer></script>
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <header>
+        <nav class="navbar">
+
+            <a href="#" class="logo">Movie<span>X</span></a>
+
+<ul class="nav-links">
+    <li><a href="#">Home</a></li>
+    <li><a href="#movies">Movies</a></li>
+    <li>
+        <!-- <a href="#cities" id="selectedCityDisplay">
+            Select City
+        </a> -->
+        <select id="cityDropdown" class="city-dropdown">
+        <option value="">Select City</option>
+        </select>
+    </li>
+</ul>
+
+            <button class="login-btn">Login</button>
+
+        </nav>
+    </header>
+
+
+    <!-- Hero Section -->
+    <main>
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <p class="hero-tagline">YOUR MOVIE. YOUR MOMENT.</p>
+
+                <h1>Experience Movies<br>Like Never Before.</h1>
+
+                <p class="hero-description">
+                    Discover movies, explore cinemas and book your favourite seats.
+                </p>
+
+                <a href="#movies" class="hero-btn">Explore Movies</a>
+
+            </div>
+
+        </section>
+
+
+        <!-- Movies Section -->
+        <section class="movies-section" id="movies">
+
+            <h2>Now Showing</h2>
+
+            <p class="section-description">
+                Discover movies playing in cinemas.
+            </p>
+
+            <div class="movie-container" id="movieList">
+
+                <!-- Movie cards will be added here using JavaScript -->
+
+            </div>
+
+        </section>
+
+
+        <!-- City Selection Section -->
+        <section class="cities-section" id="cities">
+
+            <h2>Select Your City</h2>
+
+            <p class="section-description">
+                Choose your city to explore nearby cinemas.
+            </p>
+
+            <div class="city-container" id="cityList">
+
+                <!-- Cities will be loaded from the backend API -->
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <p>© 2026 MovieX. All rights reserved.</p>
+
+    </footer>
+
+</body>
+
+</html>
+
+
+
+
+
+
+<!-- 
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MovieX</title>
+</head>
+
+<body>
+
+    <h1>Welcome to MovieX</h1>
+
+    <h2>Select Your City</h2>
+
+    <ul id="cityList"></ul>
+
+    <script>
+
+        fetch('/api/cities')
+            .then(response => response.json())
+            .then(cities => {
+
+                const cityList = document.getElementById('cityList');
+
+                cities.forEach(city => {
+
+                    const li = document.createElement('li');
+
+                    li.textContent = city.city_name;
+
+                    cityList.appendChild(li);
+
+                });
+
+            })
+            .catch(error => {
+                console.error('Error fetching cities:', error);
+            });
+
+    </script>
+
+</body>
+</html> -->
+
+<!-- <!DOCTYPE html>
+<html>
+<head>
+    <title>MovieX</title>
+</head>
+
+<body>
+
+    <h1>Welcome to MovieX</h1>
+
+    <h2>Select Your City</h2>
+
+    <ul id="cityList"></ul>
+
+    <script>
+
+        fetch('http://localhost:5001/api/cities')
+            .then(response => response.json())
+            .then(cities => {
+
+                const cityList = document.getElementById('cityList');
+
+                cities.forEach(city => {
+
+                    const li = document.createElement('li');
+
+                    li.textContent = city.name;
+
+                    cityList.appendChild(li);
+
+                });
+app.get('/api/test-error', (req, res) => {
+
+    try {
+
+        throw new Error("Something went wrong!");
+
+    } catch (error) {
+
+        res.status(500).json({
+            message: "Internal Server Error",
+            error: error.message
+        });
+
+    }
+
+});
+            });
+
+    </script>
+
+</body>
+</html> -->

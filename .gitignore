@@ -1,0 +1,12 @@
+# Environment variables
+.env
+.env.*
+
+# Dependencies
+node_modules/
+
+# macOS files
+.DS_Store
+
+# Debug logs
+npm-debug.log*
