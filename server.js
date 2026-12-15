@@ -119,7 +119,7 @@ app.get('/api/screens/:cinemaId', async (req, res) => {
 
 });
 
-
+//retrieves all movies.
 app.get('/api/movies', async (req, res) => {
 
     try {
@@ -142,6 +142,39 @@ app.get('/api/movies', async (req, res) => {
 
 });
 
+// Get a single movie using its ID, retrieves one specific movie.
+app.get('/api/movies/:movieId', async (req, res) => {
+
+    try {
+
+        // Extract movie ID from the URL
+        const movieId = req.params.movieId;
+
+        const [results] = await db.promise().query(
+            'SELECT * FROM movies WHERE movie_id = ?',
+            [movieId]
+        );
+
+        // Check whether the movie exists
+        if (results.length === 0) {
+            return res.status(404).json({
+                message: 'Movie not found'
+            });
+        }
+
+        res.json(results[0]);
+
+    } catch (error) {
+
+        console.error('Database error:', error.message);
+
+        res.status(500).json({
+            message: 'Failed to fetch movie'
+        });
+
+    }
+
+});
 
 app.get('/api/shows', async (req, res) => {
 
@@ -172,8 +205,19 @@ app.get('/api/shows/:screenId', async (req, res) => {
 
         const screenId = req.params.screenId;
 
-        const [results] = await db.promise().query(
-            'SELECT * FROM shows WHERE screen_id = ?',
+        // const [results] = await db.promise().query(
+        //     'SELECT * FROM shows WHERE screen_id = ?',
+        //     [screenId]
+        // );
+            const [results] = await db.promise().query(
+            `SELECT
+                s.*,
+                m.title AS movie_title
+            FROM shows s
+            JOIN movies m
+                ON s.movie_id = m.movie_id
+            WHERE s.screen_id = ?
+            ORDER BY s.start_time`,
             [screenId]
         );
 

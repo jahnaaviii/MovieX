@@ -5,7 +5,14 @@
 
 async function fetchMovies() {
 
-    try {
+try {
+        // Save selected movie ID from URL
+const homepageParams = new URLSearchParams(window.location.search);
+const bookingMovieId = homepageParams.get('movieId');
+
+if (bookingMovieId) {
+    localStorage.setItem('selectedMovieId', bookingMovieId);
+}
 
         const response = await fetch('/api/movies');
 
@@ -40,13 +47,13 @@ async function fetchMovies() {
                 posterImage.alt = movie.title;
 
                 poster.appendChild(posterImage);
-
+            
             } else {
 
                 // Fallback when poster URL is missing
                 poster.classList.add('poster-placeholder');
                 poster.textContent = 'Poster coming soon';
-
+            
             }
 
 
@@ -74,10 +81,16 @@ async function fetchMovies() {
 
             // Create booking link
             const bookingLink = document.createElement('a');
+    
+            // The interesting answer is: there is no JavaScript event listener (that would also work)( for this particular button! The browser has built-in click behaviour for HTML anchor (<a>) elements. So, we can use the href attribute to navigate to the movie details page. This is a simpler and more standard approach than adding a JavaScript event listener.)
+            // in our code for this particular button! The browser has built-in click
+            //  behaviour for HTML anchor (<a>) elements. imp understand
 
-            bookingLink.href = '#cities';
+            // bookingLink.href = '#cities';//This used to takes the user to the Cities section on the homepage because your HTML has id="cities".
+            bookingLink.href = `movie-details.html?id=${movie.movie_id}`;//This takes the user to the movie details page.
             bookingLink.classList.add('book-btn');
-            bookingLink.textContent = 'Select City to Book';
+            // bookingLink.textContent = 'Select City to Book';
+            bookingLink.textContent = 'View Details';
 
 
             // Add information inside movieInfo
@@ -107,7 +120,13 @@ async function fetchMovies() {
 
 
 // Execute the function
-fetchMovies();
+//fetchMovies();
+// Previously, we called fetchMovies() independently.
+// However, when navigating from movie-details.html using the Book Tickets link,
+// the homepage may try to scroll to #cities before dynamic content finishes loading.
+// This can cause incorrect scrolling because JavaScript is still creating movie cards.
+// Therefore, we now execute fetchMovies() and fetchCities() together using Promise.all()
+// at the bottom of this file, and scroll only after both functions finish.
 
 
 // =================================
@@ -196,6 +215,8 @@ cityCard.addEventListener('click', () => {
     // Update navbar dropdown
     cityDropdown.value = city.city_id;
 
+    window.location.href = 'cinemas.html';
+
 });
 
 
@@ -226,7 +247,24 @@ cityCard.addEventListener('click', () => {
 
 
 // Execute the function
-fetchCities();
+//fetchCities();
+// Execute both functions and wait for their completion
+Promise.all([
+    fetchMovies(),
+    fetchCities()
+]).then(() => {
+
+    // Scroll to Cities only when the URL contains #cities
+    if (window.location.hash === '#cities') {
+
+        document.getElementById('cities').scrollIntoView({
+            behavior: 'smooth'
+        });
+
+    }
+
+});
+
 
 
 // function updateSelectedCityDisplay() {
