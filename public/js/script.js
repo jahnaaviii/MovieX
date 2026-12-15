@@ -265,6 +265,75 @@ Promise.all([
 
 });
 
+// =================================
+// 3. MOVIE CAROUSEL
+// =================================
+
+const movieViewport = document.getElementById('movieViewport');
+const movieList = document.getElementById('movieList');
+
+const prevMovies = document.getElementById('prevMovies');
+const nextMovies = document.getElementById('nextMovies');
+
+let currentMoviePage = 0;
+
+const moviesPerPage = 5;
+
+
+function updateMovieCarousel() {
+
+    const movieCard = movieList.querySelector('.movie-card');
+
+    if (!movieCard) return;
+
+    const cardWidth = movieCard.offsetWidth;
+
+    const movieGap = 28;
+
+    const slideDistance = (cardWidth + movieGap) * moviesPerPage;
+
+    movieList.style.transform =
+        `translateX(-${currentMoviePage * slideDistance}px)`;
+
+    prevMovies.disabled = currentMoviePage === 0;
+
+    nextMovies.disabled =
+        (currentMoviePage + 1) * moviesPerPage >= movieList.children.length;
+
+}
+
+
+// Next arrow
+nextMovies.addEventListener('click', () => {
+
+    if ((currentMoviePage + 1) * moviesPerPage < movieList.children.length) {
+
+        currentMoviePage++;
+
+        updateMovieCarousel();
+
+    }
+
+});
+
+
+// Previous arrow
+prevMovies.addEventListener('click', () => {
+
+    if (currentMoviePage > 0) {
+
+        currentMoviePage--;
+
+        updateMovieCarousel();
+
+    }
+
+});
+
+
+// Update carousel when window size changes
+window.addEventListener('resize', updateMovieCarousel);
+
 
 
 // function updateSelectedCityDisplay() {

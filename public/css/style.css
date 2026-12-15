@@ -213,14 +213,67 @@ body {
 
 /* Movie Cards Container */
 
-.movie-container {
+/* .movie-container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 28px;
 
     margin-top: 35px;
+} */
+/* Movie Carousel Layout */
+
+.movie-carousel {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 35px;
 }
 
+/* Visible window for movie cards */
+
+.movie-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* Horizontal row containing all movie cards */
+
+.movie-container {
+    display: flex;
+    gap: 28px;
+    margin-top: 0;
+
+    transition: transform 0.5s ease;
+}
+
+/* Each card takes exactly one-fifth of the visible row */
+
+.movie-card {
+    flex: 0 0 calc((100% - 112px) / 5);
+}
+
+/* Carousel arrows */
+
+.carousel-arrow {
+    background-color: #292929;
+    color: white;
+    border: none;
+    border-radius: 50%;
+
+    width: 42px;
+    height: 42px;
+
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+
+    transition: background-color 0.3s ease;
+}
+
+.carousel-arrow:hover {
+    background-color: #e50914;
+}
 
 /* Individual Movie Card */
 
@@ -658,4 +711,12 @@ footer {
     color: #aaa;
     border: 1px solid #555;
     cursor: not-allowed;
+}
+
+/* Selected Seat */
+
+.selected-seat {
+    background-color: #e50914;
+    color: white;
+    border-color: #e50914;
 }
