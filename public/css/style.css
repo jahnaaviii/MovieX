@@ -720,3 +720,60 @@ footer {
     color: white;
     border-color: #e50914;
 }
+
+/* Booking Summary */
+.booking-summary {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 25px;
+    background-color: #1c1c1c;
+    border: 1px solid #333;
+    border-radius: 12px;
+}
+
+.booking-summary h2 {
+    margin-bottom: 20px;
+    color: white;
+}
+
+#selectedSeatList {
+    color: #ccc;
+    line-height: 2;
+}
+
+.booking-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #444;
+}
+
+.booking-total h3 {
+    color: white;
+}
+
+#totalAmount {
+    color: #e50914;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+#continueBooking {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    background-color: #e50914;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#continueBooking:disabled {
+    background-color: #555;
+    cursor: not-allowed;
+}

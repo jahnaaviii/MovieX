@@ -11,6 +11,41 @@ selectedShow.textContent =
 // Store seats selected by the user
 const selectedSeats = new Map();
 
+function updateBookingSummary() {
+
+    const selectedSeatList = document.getElementById('selectedSeatList');
+    const totalAmount = document.getElementById('totalAmount');
+    const continueBooking = document.getElementById('continueBooking');
+
+    selectedSeatList.innerHTML = '';
+
+    let total = 0;
+
+    if (selectedSeats.size === 0) {
+        selectedSeatList.textContent = 'No seats selected yet.';
+    } else {
+
+        selectedSeats.forEach(seat => {
+
+            const seatInfo = document.createElement('p');
+
+            const seatName = `${seat.row_label}${seat.seat_number}`;
+            const seatPrice = Number(seat.ticket_price);
+
+            seatInfo.textContent =
+                `${seatName} - ${seat.seat_type} - ₹${seatPrice}`;
+
+            selectedSeatList.appendChild(seatInfo);
+
+            total += seatPrice;
+        });
+    }
+
+    totalAmount.textContent = `₹${total}`;
+
+    continueBooking.disabled = selectedSeats.size === 0;
+}
+
 async function fetchSeats() {
     try {
         const response = await fetch(`/api/seats/${selectedShowId}`);
@@ -82,7 +117,7 @@ seatButton.addEventListener('click', () => {
         seatButton.classList.add('selected-seat');
 
     }
-
+updateBookingSummary();
     console.log('Selected Seats:', Array.from(selectedSeats.values()));
 
 });
