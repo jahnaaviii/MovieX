@@ -133,3 +133,28 @@ updateBookingSummary();
 }
 
 fetchSeats();
+
+
+continueBooking.addEventListener('click', () => {//confusing
+
+    if (selectedSeats.size === 0) {
+        return;
+    }
+
+   // alert('Booking functionality will be implemented in Phase 7!');
+
+    const selectedSeatIds = Array.from(selectedSeats.keys());
+// Browser Storage (Web APIs):
+// localStorage and sessionStorage are built-in browser features(built-in browser Web APIs), NOT JavaScript variables or keywords.
+// Each HTML page gets its own JavaScript execution environment, so normal JS variables don't automatically survive page navigation.
+// Browser storage solves this by keeping data accessible across pages of the same origin.
+// localStorage: Data persists even after closing the browser; suitable for MovieX data like the selected city.
+// sessionStorage: Data survives page navigation but is cleared when the tab session ends; suitable for temporary checkout data like selected seats.
+// We use both in MovieX based on how long the data needs to be retained.
+    sessionStorage.setItem(
+        'selectedShowSeatIds',
+        JSON.stringify(selectedSeatIds)
+    );
+
+    window.location.href = 'booking-details.html';
+});
