@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmed | MovieX</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/booking-confirmation.js" defer></script>
+</head>
+<body>
+
+    <nav class="navbar">
+        <h1 class="logo">MovieX</h1>
+    </nav>
+
+    <section class="confirmation-section">
+
+        <div class="confirmation-header">
+            <h1>Booking Confirmed!</h1>
+            <p>Your movie tickets are successfully booked.</p>
+        </div>
+
+        <div class="ticket-card">
+
+            <h2>MovieX E-Ticket</h2>
+
+            <p>Booking ID: <span id="bookingId"></span></p>
+            <p>Movie: <span id="movieTitle"></span></p>
+            <p>Show ID: <span id="showId"></span></p>
+            <p>Screen: <span id="screenId"></span></p>
+            <p>Seats: <span id="seatNumbers"></span></p>
+
+            <hr>
+
+            <h3>Customer Details</h3>
+            <p>Name: <span id="guestName"></span></p>
+            <p>Email: <span id="guestEmail"></span></p>
+            <p>Phone: <span id="guestPhone"></span></p>
+
+            <hr>
+
+            <p>Total Amount: <strong id="totalAmount"></strong></p>
+            <p>Payment Method: <span id="paymentMethod"></span></p>
+            <p>Payment Status: <span id="paymentStatus"></span></p>
+            <p>Booking Status: <span id="bookingStatus"></span></p>
+
+        </div>
+
+        <button onclick="window.location.href='index.html'">
+            Back to Home
+        </button>
+
+    </section>
+
+</body>
+</html>
