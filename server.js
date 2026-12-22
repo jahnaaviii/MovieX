@@ -2,8 +2,17 @@ require('dotenv').config();
 
 const express = require('express');
 const db = require('./db');
+// 1. Import email packages
 const nodemailer = require('nodemailer');
-
+const { Resend } = require('resend');
+// So your original code has one job: send a booking confirmation email through Gmail SMTP.
+// That works on localhost, but Render Free blocks the SMTP connection.
+// 1. Nodemailer + Gmail SMTP worked perfectly on localhost.
+// 2. After deploying to Render Free, the email connection failed with Connection timeout.
+// 3. The reason is that Render Free blocks outgoing SMTP connections.
+// 4. We decided to learn both methods:
+//    - Localhost: Nodemailer + Gmail SMTP. (lets keep it this way),Nodemailer → Gmail SMTP
+//    - Render: HTTPS Email API using Resend.(for render use another meothd HTTPS API, so that we leran both methords),MovieX backend → Resend HTTPS API
 const app = express();
 
 // app.use(express.static('public'));
@@ -12,7 +21,7 @@ app.use(express.json());//we added this like
 
 //const PORT = 5001;
 const PORT = process.env.PORT || 5001;
-
+// 2. Create Nodemailer transporter
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -20,7 +29,7 @@ const transporter = nodemailer.createTransport({
         pass: process.env.EMAIL_PASS
     }
 });
-
+// 3. Verify Gmail SMTP connection
 transporter.verify()
     .then(() => {
         console.log('MovieX email server is ready!');
@@ -29,6 +38,11 @@ transporter.verify()
         console.error('Email connection failed:', error.message);
     });
 
+// 4. Create Resend client
+// const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY
+    ? new Resend(process.env.RESEND_API_KEY)
+    : null;//Don't add your Resend API key to your local .env yet. Let's keep the two environments separate.
 
 // Check MySQL connection
 db.getConnection((err, connection) => {
@@ -431,12 +445,42 @@ app.post('/api/bookings/confirm-demo-payment', async (req, res) => {
 
   // Send booking confirmation email
 try {
-    await transporter.sendMail({
-        from: `"MovieX" <${process.env.EMAIL_USER}>`,
-        to: guestDetails.email.trim(),
-        subject: 'Your MovieX Booking is Confirmed!',
+//     await transporter.sendMail({
+//         from: `"MovieX" <${process.env.EMAIL_USER}>`,
+//         to: guestDetails.email.trim(),
+//         subject: 'Your MovieX Booking is Confirmed!',
 
-        text: `
+//         text: `
+// Hello ${guestDetails.name},
+
+// Your MovieX booking has been confirmed!
+
+// Booking ID: ${bookingId}
+// Show ID: ${showId}
+// Selected Seat IDs: ${seatIds.join(', ')}
+// Total Amount: ₹${totalAmount}
+// Payment Method: ${paymentMethod}
+// Payment Status: SUCCESS
+
+// Thank you for booking with MovieX!
+//         `,
+
+//         html: `
+//             <h2>Your MovieX Booking is Confirmed!</h2>
+//             <p>Hello ${guestDetails.name},</p>
+//             <p>Your booking was successful.</p>
+//             <p><strong>Booking ID:</strong> ${bookingId}</p>
+//             <p><strong>Show ID:</strong> ${showId}</p>
+//             <p><strong>Seat IDs:</strong> ${seatIds.join(', ')}</p>
+//             <p><strong>Total Amount:</strong> ₹${totalAmount}</p>
+//             <p><strong>Payment Method:</strong> ${paymentMethod}</p>
+//             <p><strong>Payment Status:</strong> SUCCESS</p>
+//             <p>Thank you for booking with MovieX!</p>
+//         `
+//     });
+
+//     console.log('Booking confirmation email sent!');
+ const emailText = `
 Hello ${guestDetails.name},
 
 Your MovieX booking has been confirmed!
@@ -449,21 +493,50 @@ Payment Method: ${paymentMethod}
 Payment Status: SUCCESS
 
 Thank you for booking with MovieX!
-        `,
+    `;
 
-        html: `
-            <h2>Your MovieX Booking is Confirmed!</h2>
-            <p>Hello ${guestDetails.name},</p>
-            <p>Your booking was successful.</p>
-            <p><strong>Booking ID:</strong> ${bookingId}</p>
-            <p><strong>Show ID:</strong> ${showId}</p>
-            <p><strong>Seat IDs:</strong> ${seatIds.join(', ')}</p>
-            <p><strong>Total Amount:</strong> ₹${totalAmount}</p>
-            <p><strong>Payment Method:</strong> ${paymentMethod}</p>
-            <p><strong>Payment Status:</strong> SUCCESS</p>
-            <p>Thank you for booking with MovieX!</p>
-        `
-    });
+    const emailHtml = `
+        <h2>Your MovieX Booking is Confirmed!</h2>
+        <p>Hello ${guestDetails.name},</p>
+        <p>Your booking was successful.</p>
+        <p><strong>Booking ID:</strong> ${bookingId}</p>
+        <p><strong>Show ID:</strong> ${showId}</p>
+        <p><strong>Seat IDs:</strong> ${seatIds.join(', ')}</p>
+        <p><strong>Total Amount:</strong> ₹${totalAmount}</p>
+        <p><strong>Payment Method:</strong> ${paymentMethod}</p>
+        <p><strong>Payment Status:</strong> SUCCESS</p>
+        <p>Thank you for booking with MovieX!</p>
+    `;
+
+    if (process.env.EMAIL_MODE === 'smtp') {
+
+        await transporter.sendMail({
+            from: `"MovieX" <${process.env.EMAIL_USER}>`,
+            to: guestDetails.email.trim(),
+            subject: 'Your MovieX Booking is Confirmed!',
+            text: emailText,
+            html: emailHtml
+        });
+
+    } else if (process.env.EMAIL_MODE === 'api') {
+
+        const { data, error } = await resend.emails.send({
+            from: 'MovieX <onboarding@resend.dev>',//we're using Resend's testing sender rather than your Gmail address. resend.dev is a domain provided by Resend for testing purposes. It allows you to send emails without needing to verify your own domain or email address. This is useful for development and testing, but in production, you would typically use your own verified email address. so we cant use our email here, if we want to use our email we have to verify domain ig.
+            to: [guestDetails.email.trim()],
+            subject: 'Your MovieX Booking is Confirmed!',
+            text: emailText,
+            html: emailHtml
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        console.log('Resend email ID:', data.id);
+
+    } else {
+        throw new Error('Invalid EMAIL_MODE configuration');
+    }
 
     console.log('Booking confirmation email sent!');
 

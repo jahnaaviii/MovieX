@@ -3,6 +3,9 @@ require('dotenv').config();
 const mysql = require('mysql2');
 
 let dbConfig;
+// So currently:
+// - Localhost → TiDB Cloud
+// - Render → TiDB Cloud
 
 if (process.env.DB_MODE === 'tidb') {
 
