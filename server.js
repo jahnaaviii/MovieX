@@ -42,7 +42,7 @@ transporter.verify()
 // const resend = new Resend(process.env.RESEND_API_KEY);
 const resend = process.env.RESEND_API_KEY
     ? new Resend(process.env.RESEND_API_KEY)
-    : null;//Don't add your Resend API key to your local .env yet. Let's keep the two environments separate.
+    : null;//if its no present make it null so no error of that variable not found we delibiratlely didnt benned to put it in our local .env, we have kept it i. envi variabl ein render//Don't add your Resend API key to your local .env yet. Let's keep the two environments separate.
 
 // Check MySQL connection
 db.getConnection((err, connection) => {
@@ -493,6 +493,10 @@ Payment Method: ${paymentMethod}
 Payment Status: SUCCESS
 
 Thank you for booking with MovieX!
+Need to cancel your booking?
+
+Visit this link:
+https://moviex-oi81.onrender.com/cancel-ticket.html
     `;
 
     const emailHtml = `
@@ -506,6 +510,13 @@ Thank you for booking with MovieX!
         <p><strong>Payment Method:</strong> ${paymentMethod}</p>
         <p><strong>Payment Status:</strong> SUCCESS</p>
         <p>Thank you for booking with MovieX!</p>
+
+        <p>
+    Need to cancel your booking?
+    <a href="https://moviex-oi81.onrender.com/cancel-ticket.html">
+        Click here to cancel your ticket.
+    </a>
+</p>
     `;
 
     if (process.env.EMAIL_MODE === 'smtp') {
@@ -579,6 +590,228 @@ Thank you for booking with MovieX!
 
 });
 
+
+app.post('/api/bookings/cancel', async (req, res) => {
+    const { bookingId, guestEmail } = req.body;
+
+    // Validate the input
+    if (
+        !Number.isInteger(Number(bookingId)) ||
+        Number(bookingId) <= 0 ||
+        typeof guestEmail !== 'string' ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: 'Please enter a valid booking ID and email.'
+        });
+    }
+
+    let connection;
+    let transactionStarted = false;
+
+    try {
+        connection = await db.promise().getConnection();
+
+        await connection.beginTransaction();
+        transactionStarted = true;
+
+        // Find the booking and verify its owner and show time
+        const [bookings] = await connection.query(
+            `SELECT
+                b.booking_id,
+                b.guest_name,
+                b.guest_email,
+                b.booking_status,
+                b.payment_method,
+                b.payment_status,
+                s.start_time,
+                (s.start_time > NOW()) AS can_cancel
+             FROM bookings b
+             JOIN shows s ON b.show_id = s.show_id
+             WHERE b.booking_id = ?
+             AND LOWER(b.guest_email) = LOWER(?)
+             FOR UPDATE`,
+            [Number(bookingId), guestEmail.trim()]
+        );
+
+        if (bookings.length === 0) {
+            const error = new Error(
+                'Booking not found. Check your booking ID and email.'
+            );
+            error.statusCode = 404;
+            throw error;
+        }
+
+        const booking = bookings[0];
+
+        if (booking.booking_status !== 'CONFIRMED') {
+            const error = new Error(
+                booking.booking_status === 'CANCELLED'
+                    ? 'This booking has already been cancelled.'
+                    : 'Only confirmed bookings can be cancelled.'
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        if (!booking.can_cancel) {
+            const error = new Error(
+                'This ticket cannot be cancelled because the show has already started.'
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        // Find and lock all seats belonging to this booking
+        const [seats] = await connection.query(
+            `SELECT
+                ss.show_seat_id,
+                ss.seat_status
+             FROM booking_seats bs
+             JOIN show_seats ss
+                ON bs.show_seat_id = ss.show_seat_id
+             WHERE bs.booking_id = ?
+             FOR UPDATE`,
+            [booking.booking_id]
+        );
+
+        if (seats.length === 0) {
+            const error = new Error(
+                'No seats were found for this booking.'
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        if (seats.some(seat => seat.seat_status !== 'BOOKED')) {
+            const error = new Error(
+                'One or more seats are no longer booked. Please contact support.'
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        const seatIds = seats.map(seat => seat.show_seat_id);
+
+        // Release the booked seats
+        const [seatUpdate] = await connection.query(
+            `UPDATE show_seats
+             SET seat_status = 'AVAILABLE'
+             WHERE show_seat_id IN (?)
+             AND seat_status = 'BOOKED'`,
+            [seatIds]
+        );
+
+        if (seatUpdate.affectedRows !== seatIds.length) {
+            const error = new Error(
+                'Could not release all seats. Please try again.'
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        // Mark the booking as cancelled
+        await connection.query(
+            `UPDATE bookings
+             SET booking_status = 'CANCELLED'
+             WHERE booking_id = ?`,
+            [booking.booking_id]
+        );
+
+        await connection.commit();
+        transactionStarted = false;
+
+        // Send cancellation email after the transaction commits
+        try {
+            const emailText = `
+Hello ${booking.guest_name},
+
+Your MovieX booking #${booking.booking_id} has been cancelled successfully.
+
+The seats have been released and are available for booking again.
+
+Note: MovieX uses simulated payments. No real payment or refund was processed.
+
+Thank you,
+MovieX Team
+            `;
+
+            const emailHtml = `
+                <h2>MovieX Booking Cancelled</h2>
+                <p>Hello ${booking.guest_name},</p>
+                <p>Your booking <strong>#${booking.booking_id}</strong>
+                has been cancelled successfully.</p>
+                <p>Your seats are now available for booking again.</p>
+                <p><strong>Note:</strong> This project uses simulated
+                payments. No real payment or refund was processed.</p>
+                <p>Thank you,<br>MovieX Team</p>
+            `;
+
+            if (process.env.EMAIL_MODE === 'smtp') {
+                await transporter.sendMail({
+                    from: `"MovieX" <${process.env.EMAIL_USER}>`,
+                    to: booking.guest_email,
+                    subject: 'Your MovieX Booking Has Been Cancelled',
+                    text: emailText,
+                    html: emailHtml
+                });
+
+            } else if (process.env.EMAIL_MODE === 'api') {
+                const { data, error } = await resend.emails.send({
+                    from: 'MovieX <onboarding@resend.dev>',
+                    to: [booking.guest_email],
+                    subject: 'Your MovieX Booking Has Been Cancelled',
+                    text: emailText,
+                    html: emailHtml
+                });
+
+                if (error) {
+                    throw new Error(error.message);
+                }
+
+                console.log('Cancellation email ID:', data.id);
+
+            } else {
+                throw new Error('Invalid EMAIL_MODE configuration');
+            }
+
+            console.log('Cancellation email sent!');
+
+        } catch (emailError) {
+            console.error(
+                'Cancellation email failed:',
+                emailError.message
+            );
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Your ticket has been cancelled successfully.',
+            bookingId: booking.booking_id,
+            releasedSeats: seatIds.length
+        });
+
+    } catch (error) {
+        if (transactionStarted && connection) {
+            await connection.rollback();
+        }
+
+        console.error('Ticket cancellation error:', error.message);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : 'Something went wrong while cancelling your ticket.'
+        });
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
+    }
+});
 
 
 // Start server
