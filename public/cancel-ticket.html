@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancel Ticket | MovieX</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/cancel-ticket.js" defer></script>
+</head>
+<body>
+
+    <nav class="navbar">
+        <h1 class="logo">MovieX</h1>
+    </nav>
+
+    <section class="booking-details-section">
+
+        <h2>Cancel Your Ticket</h2>
+        <p>Enter your booking details to cancel your ticket.</p>
+
+        <form id="cancelTicketForm">
+
+            <div class="form-group">
+                <label for="bookingId">Booking ID</label>
+                <input
+                    type="number"
+                    id="bookingId"
+                    placeholder="Enter your booking ID"
+                    min="1"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="guestEmail">Email Address</label>
+                <input
+                    type="email"
+                    id="guestEmail"
+                    placeholder="Enter the email used for booking"
+                    required
+                >
+            </div>
+
+            <button type="submit" id="cancelTicketButton">
+                Cancel Ticket
+            </button>
+
+        </form>
+
+        <p id="cancelMessage"></p>
+
+    </section>
+
+</body>
+</html>
